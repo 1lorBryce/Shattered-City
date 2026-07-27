@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0f">
+<title>SHATTERED CITY</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --panel: #12121a;
+    --accent: #ff3e3e;
+    --accent2: #00d4aa;
+    --accent3: #ffd700;
+    --text: #e0e0e0;
+    --text-dim: #666;
+    --border: #222;
+    --danger: #ff4444;
+    --success: #00ff88;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Courier New', monospace;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  #top-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--border);
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1px;
+  }
+  #top-bar span { display: flex; align-items: center; gap: 4px; }
+  .stat-icon { font-size: 14px; }
+  #main-area {
+    flex: 1; overflow-y: auto; padding: 12px; scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+  }
+  .scene-title {
+    font-size: 18px; color: var(--accent); text-transform: uppercase;
+    letter-spacing: 2px; margin-bottom: 8px; border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+  }
+  .scene-desc {
+    font-size: 13px; line-height: 1.6; color: var(--text-dim); margin-bottom: 16px;
+    white-space: pre-wrap;
+  }
+  .action-btn {
+    display: block; width: 100%; padding: 14px; margin-bottom: 8px;
+    background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    font-family: inherit; font-size: 13px; text-align: left; cursor: pointer;
+    transition: all 0.2s; position: relative; overflow: hidden;
+    border-radius: 4px;
+  }
+  .action-btn:active { transform: scale(0.98); }
+  .action-btn .btn-label {
+    display: block; font-weight: bold; color: var(--accent); margin-bottom: 2px;
+    text-transform: uppercase; letter-spacing: 1px; font-size: 12px;
+  }
+  .action-btn .btn-desc {
+    display: block; font-size: 11px; color: var(--text-dim);
+  }
+  .action-btn.danger { border-left: 3px solid var(--danger); }
+  .action-btn.money { border-left: 3px solid var(--accent3); }
+  .action-btn.train { border-left: 3px solid var(--accent2); }
+  .log-entry {
+    padding: 8px 0; border-bottom: 1px solid #1a1a1a; font-size: 12px;
+    animation: fadeIn 0.3s ease;
+  }
+  .log-time { color: var(--text-dim); font-size: 10px; }
+  .log-good { color: var(--success); }
+  .log-bad { color: var(--danger); }
+  .log-mid { color: var(--accent3); }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(-4px);} to { opacity:1; transform: translateY(0);} }
+  #bottom-nav {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    background: var(--panel); border-top: 1px solid var(--border);
+  }
+  .nav-tab {
+    padding: 10px 4px; background: none; border: none; color: var(--text-dim);
+    font-family: inherit; font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.5px; cursor: pointer; transition: all 0.2s;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .nav-tab.active { color: var(--accent); background: #1a1a2e; }
+  .nav-tab:active { color: var(--accent); }
+  .nav-icon { font-size: 18px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    padding: 12px; margin-bottom: 10px; border-radius: 4px;
+  }
+  .card-title { font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+  .progress-bar {
+    height: 6px; background: #1a1a1a; border-radius: 3px; margin: 4px 0; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 3px; transition: width 0.5s ease;
+  }
+  .fill-hp { background: var(--danger); }
+  .fill-energy { background: var(--accent3); }
+  .fill-nerve { background: var(--accent); }
+  .fill-exp { background: var(--accent2); }
+  .stat-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 0; border-bottom: 1px solid #1a1a1a; font-size: 12px;
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-name { color: var(--text-dim); }
+  .stat-val { color: var(--text); font-weight: bold; }
+  .inventory-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  }
+  .inv-item {
+    background: var(--panel); border: 1px solid var(--border);
+    padding: 10px 4px; text-align: center; font-size: 11px; cursor: pointer;
+    transition: all 0.2s; border-radius: 4px;
+  }
+  .inv-item:active { transform: scale(0.95); }
+  .inv-item .item-icon { font-size: 24px; display: block; margin-bottom: 4px; }
+  .inv-item .item-name { color: var(--accent3); font-weight: bold; }
+  .inv-item .item-qty { color: var(--text-dim); font-size: 10px; }
+  #save-indicator {
+    position: fixed; bottom: 70px; right: 12px;
+    background: var(--accent2); color: #000; padding: 4px 10px;
+    font-size: 10px; font-weight: bold; border-radius: 2px;
+    opacity: 0; transition: opacity 0.3s; z-index: 50;
+  }
+  #save-indicator.show { opacity: 1; }
+  .modal-overlay {
+    position: fixed; top:0; left:0; right:0; bottom:0;
+    background: rgba(0,0,0,0.9); z-index: 100;
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-box {
+    background: var(--panel); border: 1px solid var(--border); width: 100%; max-width: 320px;
+    padding: 20px; border-radius: 8px;
+  }
+  .modal-title { font-size: 16px; color: var(--accent); margin-bottom: 12px; text-align: center; }
+  .modal-text { font-size: 13px; color: var(--text-dim); margin-bottom: 16px; line-height: 1.5; }
+  .modal-btns { display: flex; gap: 8px; }
+  .modal-btn {
+    flex: 1; padding: 12px; background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); font-family: inherit; font-size: 12px; cursor: pointer;
+    border-radius: 4px;
+  }
+  .modal-btn.primary { border-color: var(--accent); color: var(--accent); }
+  .event-flash {
+    position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--panel); border: 1px solid var(--accent);
+    padding: 10px 20px; font-size: 12px; z-index: 50;
+    animation: slideDown 0.3s ease; border-radius: 4px;
+  }
+  @keyframes slideDown { from { opacity:0; transform: translate(-50%, -20px);} to { opacity:1; transform: translate(-50%, 0);} }
+  .fight-arena {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px; background: var(--panel); border: 1px solid var(--border); margin-bottom: 12px;
+    border-radius: 4px;
+  }
+  .fighter { text-align: center; }
+  .fighter-avatar { font-size: 40px; }
+  .fighter-name { font-size: 11px; margin-top: 4px; }
+  .vs { font-size: 20px; color: var(--accent); font-weight: bold; }
+  .fight-log { font-size: 12px; max-height: 200px; overflow-y: auto; }
+  .market-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px; border-bottom: 1px solid #1a1a1a;
+  }
+  .market-item:last-child { border-bottom: none; }
+  .market-info { flex: 1; }
+  .market-name { font-size: 12px; color: var(--text); }
+  .market-desc { font-size: 10px; color: var(--text-dim); }
+  .market-price { color: var(--accent3); font-size: 12px; margin-right: 10px; }
+  .buy-btn {
+    padding: 6px 12px; background: var(--bg); border: 1px solid var(--accent2);
+    color: var(--accent2); font-family: inherit; font-size: 11px; cursor: pointer;
+    border-radius: 3px;
+  }
+  .buy-btn:disabled { opacity: 0.3; border-color: var(--text-dim); color: var(--text-dim); }
+  .rank-badge {
+    display: inline-block; padding: 2px 8px; background: var(--accent);
+    color: #000; font-size: 10px; font-weight: bold; border-radius: 2px;
+    text-transform: uppercase;
+  }
+  .save-code-box {
+    background: #0a0a0a; border: 1px solid var(--border);
+    padding: 10px; font-size: 10px; word-break: break-all;
+    color: var(--accent2); margin: 10px 0; border-radius: 4px;
+    max-height: 80px; overflow-y: auto;
+  }
+  .copy-btn {
+    width: 100%; padding: 10px; background: var(--accent2); color: #000;
+    border: none; font-family: inherit; font-size: 12px; font-weight: bold;
+    cursor: pointer; border-radius: 4px; margin-top: 8px;
+  }
+  .copy-btn:active { opacity: 0.8; }
+  textarea.import-area {
+    width: 100%; background: #0a0a0a; border: 1px solid var(--border);
+    color: var(--text); font-family: inherit; font-size: 11px;
+    padding: 8px; border-radius: 4px; resize: none; height: 60px;
+  }
+</style>
+</head>
+<body>
+
+<div id="top-bar">
+  <span><span class="stat-icon">💵</span> $<span id="disp-money">0</span></span>
+  <span><span class="stat-icon">⚡</span> <span id="disp-energy">0</span>/<span id="disp-max-energy">0</span></span>
+  <span><span class="stat-icon">❤️</span> <span id="disp-hp">0</span>/<span id="disp-max-hp">0</span></span>
+  <span><span class="stat-icon">🧠</span> <span id="disp-nerve">0</span>/<span id="disp-max-nerve">0</span></span>
+</div>
+
+<div id="main-area">
+
+  <!-- HOME PANEL -->
+  <div class="panel active" id="panel-home">
+    <div class="scene-title">🏙️ The Shattered City</div>
+    <div class="scene-desc" id="home-desc">
+Welcome to the underground. A city of sin, opportunity, and violence.
+
+You start with nothing. Build your empire through crime, combat, and cunning. Every choice matters. Every ally is temporary. Every enemy is permanent.
+
+What will you do today?
+    </div>
+    <button class="action-btn" onclick="doCrime('shoplift')">
+      <span class="btn-label">🛍️ Shoplift</span>
+      <span class="btn-desc">Quick cash. Low risk. 5 Energy</span>
+    </button>
+    <button class="action-btn" onclick="doCrime('burglary')">
+      <span class="btn-label">🏠 Burglary</span>
+      <span class="btn-desc">Break into homes. Medium risk. 10 Energy</span>
+    </button>
+    <button class="action-btn danger" onclick="doCrime('heist')">
+      <span class="btn-label">🏦 Bank Heist</span>
+      <span class="btn-desc">Big score. High risk. 25 Energy</span>
+    </button>
+    <button class="action-btn" onclick="doCrime('hustle')">
+      <span class="btn-label">🎲 Street Hustle</span>
+      <span class="btn-desc">Con marks on the corner. 3 Energy</span>
+    </button>
+    <div id="crime-log"></div>
+  </div>
+
+  <!-- GYM PANEL -->
+  <div class="panel" id="panel-gym">
+    <div class="scene-title">💪 The Iron Pit</div>
+    <div class="scene-desc">
+The gym reeks of sweat and iron. Fighters train here daily. The weak are broken. The strong get stronger.
+    </div>
+    <button class="action-btn train" onclick="train('strength')">
+      <span class="btn-label">🏋️ Strength Training</span>
+      <span class="btn-desc">+Strength. Costs 5 Energy</span>
+    </button>
+    <button class="action-btn train" onclick="train('defense')">
+      <span class="btn-label">🛡️ Defense Drills</span>
+      <span class="btn-desc">+Defense. Costs 5 Energy</span>
+    </button>
+    <button class="action-btn train" onclick="train('speed')">
+      <span class="btn-label">⚡ Speed Training</span>
+      <span class="btn-desc">+Speed. Costs 5 Energy</span>
+    </button>
+    <button class="action-btn train" onclick="train('dexterity')">
+      <span class="btn-label">🎯 Dexterity</span>
+      <span class="btn-desc">+Dexterity. Costs 5 Energy</span>
+    </button>
+  </div>
+
+  <!-- FIGHT PANEL -->
+  <div class="panel" id="panel-fight">
+    <div class="scene-title">⚔️ The Cage</div>
+    <div class="scene-desc">Step into the underground fighting ring. Win respect, money, and scars.</div>
+    <div id="fight-area">
+      <button class="action-btn danger" onclick="startFight('weak')">
+        <span class="btn-label">🥊 Fight a Street Punk</span>
+        <span class="btn-desc">Easy opponent. $100 - $300 prize. 10 Energy</span>
+      </button>
+      <button class="action-btn danger" onclick="startFight('medium')">
+        <span class="btn-label">🥊 Fight a Gang Enforcer</span>
+        <span class="btn-desc">Tough opponent. $300 - $800 prize. 15 Energy</span>
+      </button>
+      <button class="action-btn danger" onclick="startFight('hard')">
+        <span class="btn-label">🥊 Fight a Crime Boss</span>
+        <span class="btn-desc">Deadly opponent. $1000+ prize. 25 Energy</span>
+      </button>
+    </div>
+    <div id="fight-result"></div>
+  </div>
+
+  <!-- MARKET PANEL -->
+  <div class="panel" id="panel-market">
+    <div class="scene-title">🏪 Black Market</div>
+    <div class="scene-desc">Everything has a price. Everything.</div>
+    <div id="market-list"></div>
+  </div>
+
+  <!-- PROFILE PANEL -->
+  <div class="panel" id="panel-profile">
+    <div class="scene-title">👤 Profile</div>
+    <div class="card">
+      <div class="card-title">Stats</div>
+      <div class="stat-row"><span class="stat-name">Name</span><span class="stat-val" id="prof-name">Rookie</span></div>
+      <div class="stat-row"><span class="stat-name">Level</span><span class="stat-val" id="prof-level">1</span></div>
+      <div class="stat-row"><span class="stat-name">Rank</span><span class="rank-badge" id="prof-rank">Street Rat</span></div>
+      <div class="stat-row"><span class="stat-name">XP</span><span class="stat-val"><span id="prof-xp">0</span> / <span id="prof-next">100</span></span></div>
+      <div class="progress-bar"><div class="progress-fill fill-exp" id="bar-xp" style="width:0%"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Combat Stats</div>
+      <div class="stat-row"><span class="stat-name">Strength</span><span class="stat-val" id="prof-str">10</span></div>
+      <div class="stat-row"><span class="stat-name">Defense</span><span class="stat-val" id="prof-def">10</span></div>
+      <div class="stat-row"><span class="stat-name">Speed</span><span class="stat-val" id="prof-spd">10</span></div>
+      <div class="stat-row"><span class="stat-name">Dexterity</span><span class="stat-val" id="prof-dex">10</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Inventory</div>
+      <div class="inventory-grid" id="inv-grid"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Records</div>
+      <div class="stat-row"><span class="stat-name">Crimes</span><span class="stat-val" id="prof-crimes">0</span></div>
+      <div class="stat-row"><span class="stat-name">Fights</span><span class="stat-val" id="prof-fights">0</span></div>
+      <div class="stat-row"><span class="stat-name">Wins</span><span class="stat-val" id="prof-wins">0</span></div>
+      <div class="stat-row"><span class="stat-name">Losses</span><span class="stat-val" id="prof-losses">0</span></div>
+      <div class="stat-row"><span class="stat-name">Money Earned</span><span class="stat-val">$<span id="prof-earned">0</span></span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">💾 Export Save</div>
+      <div class="scene-desc" style="font-size:11px;margin-bottom:8px;">Copy this code to transfer your character to another device.</div>
+      <div class="save-code-box" id="save-code-display">No save generated yet.</div>
+      <button class="copy-btn" onclick="generateAndCopySave()">GENERATE & COPY SAVE CODE</button>
+    </div>
+    <div class="card">
+      <div class="card-title">📥 Import Save</div>
+      <div class="scene-desc" style="font-size:11px;margin-bottom:8px;">Paste a save code from another device.</div>
+      <textarea class="import-area" id="import-input" placeholder="Paste save code here..."></textarea>
+      <button class="copy-btn" style="background:var(--accent);margin-top:8px;" onclick="doImportSave()">IMPORT SAVE</button>
+    </div>
+    <button class="action-btn danger" onclick="resetGame()" style="margin-top:10px;">
+      <span class="btn-label">🗑️ Reset Character</span>
+      <span class="btn-desc">Permanently delete all progress</span>
+    </button>
+  </div>
+
+</div>
+
+<div id="bottom-nav">
+  <button class="nav-tab active" onclick="switchTab('home')">
+    <span class="nav-icon">🏠</span><span>City</span>
+  </button>
+  <button class="nav-tab" onclick="switchTab('gym')">
+    <span class="nav-icon">💪</span><span>Gym</span>
+  </button>
+  <button class="nav-tab" onclick="switchTab('fight')">
+    <span class="nav-icon">⚔️</span><span>Fight</span>
+  </button>
+  <button class="nav-tab" onclick="switchTab('market')">
+    <span class="nav-icon">🏪</span><span>Market</span>
+  </button>
+  <button class="nav-tab" onclick="switchTab('profile')">
+    <span class="nav-icon">👤</span><span>Profile</span>
+  </button>
+</div>
+
+<div id="save-indicator">💾 SAVED</div>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal-box">
+    <div class="modal-title" id="modal-title">Title</div>
+    <div class="modal-text" id="modal-text">Text</div>
+    <div class="modal-btns" id="modal-btns">
+      <button class="modal-btn primary" onclick="closeModal()">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== GAME STATE ====================
+const defaultState = {
+  name: 'Rookie',
+  level: 1, xp: 0, xpNext: 100,
+  money: 500,
+  hp: 100, maxHp: 100,
+  energy: 50, maxEnergy: 50,
+  nerve: 10, maxNerve: 10,
+  strength: 10, defense: 10, speed: 10, dexterity: 10,
+  crimes: 0, fights: 0, wins: 0, losses: 0, moneyEarned: 0,
+  inventory: {},
+  lastSave: Date.now(),
+  lastEnergyTick: Date.now()
+};
+
+let state = JSON.parse(JSON.stringify(defaultState));
+
+const ranks = [
+  {name:'Street Rat', req:0},
+  {name:'Hustler', req:3},
+  {name:'Thug', req:8},
+  {name:'Gangster', req:15},
+  {name:'Enforcer', req:25},
+  {name:'Crime Lord', req:40},
+  {name:'Kingpin', req:60},
+  {name:'Legend', req:100}
+];
+
+const marketItems = [
+  {id:'bat', name:'Baseball Bat', icon:'🏏', price:200, desc:'+2 Strength', effect:()=>{state.strength+=2;}},
+  {id:'vest', name:'Kevlar Vest', icon:'🦺', price:500, desc:'+3 Defense', effect:()=>{state.defense+=3;}},
+  {id:'sneakers', name:'Running Shoes', icon:'👟', price:350, desc:'+2 Speed', effect:()=>{state.speed+=2;}},
+  {id:'gloves', name:'Weighted Gloves', icon:'🥊', price:450, desc:'+2 Dexterity', effect:()=>{state.dexterity+=2;}},
+  {id:'medkit', name:'Medkit', icon:'💊', price:100, desc:'Restore 50 HP', effect:()=>{state.hp=Math.min(state.maxHp, state.hp+50);}},
+  {id:'energy_drink', name:'Energy Drink', icon:'🥤', price:150, desc:'Restore 20 Energy', effect:()=>{state.energy=Math.min(state.maxEnergy, state.energy+20);}},
+  {id:'steroids', name:'Steroids', icon:'💉', price:1000, desc:'+5 All Stats', effect:()=>{state.strength+=5;state.defense+=5;state.speed+=5;state.dexterity+=5;}},
+  {id:'pistol', name:'Pistol', icon:'🔫', price:2000, desc:'+8 Strength in fights', effect:()=>{state.strength+=8;}},
+  {id:'armor', name:'Body Armor', icon:'🛡️', price:3000, desc:'+10 Defense', effect:()=>{state.defense+=10;}}
+];
+
+// ==================== SAVE SYSTEM ====================
+function saveGame() {
+  state.lastSave = Date.now();
+  state.lastEnergyTick = Date.now();
+  const saveStr = btoa(JSON.stringify(state));
+  localStorage.setItem('shatteredCitySave', saveStr);
+  showSaveIndicator();
+}
+
+function loadGame() {
+  const saved = localStorage.getItem('shatteredCitySave');
+  if (saved) {
+    try {
+      const loaded = JSON.parse(atob(saved));
+      const now = Date.now();
+      const minsAway = Math.floor((now - (loaded.lastEnergyTick || loaded.lastSave || now)) / 60000);
+      const energyRegen = Math.floor(minsAway / 5);
+      loaded.energy = Math.min(loaded.maxEnergy || 50, (loaded.energy || 0) + energyRegen);
+      loaded.lastEnergyTick = now;
+      state = {...defaultState, ...loaded};
+      log('📥 Save loaded. Welcome back!', 'good');
+    } catch(e) {
+      console.error('Save corrupt, starting fresh');
+    }
+  }
+}
+
+function generateAndCopySave() {
+  const code = btoa(JSON.stringify(state));
+  document.getElementById('save-code-display').textContent = code;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).then(() => {
+      flashEvent('📋 Save code copied!');
+    }).catch(() => {
+      flashEvent('Save code generated! Long-press to copy.');
+    });
+  } else {
+    flashEvent('Save code generated! Long-press to copy.');
+  }
+}
+
+function doImportSave() {
+  const code = document.getElementById('import-input').value.trim();
+  if (!code) {
+    showModal('Import Failed', 'Please paste a save code first.');
+    return;
+  }
+  try {
+    const loaded = JSON.parse(atob(code));
+    state = {...defaultState, ...loaded};
+    state.lastEnergyTick = Date.now();
+    saveGame();
+    updateUI();
+    renderProfile();
+    showModal('Import Success', 'Your character has been restored!');
+    log('📥 Character restored from save code', 'good');
+    document.getElementById('import-input').value = '';
+  } catch(e) {
+    showModal('Import Failed', 'Invalid save code. Please check and try again.');
+  }
+}
+
+function resetGame() {
+  if (!confirm('PERMANENTLY delete all progress? This cannot be undone.')) return;
+  localStorage.removeItem('shatteredCitySave');
+  state = JSON.parse(JSON.stringify(defaultState));
+  state.lastEnergyTick = Date.now();
+  updateUI();
+  log('💀 Character reset. Starting fresh.', 'bad');
+  document.getElementById('save-code-display').textContent = 'No save generated yet.';
+}
+
+function showSaveIndicator() {
+  const el = document.getElementById('save-indicator');
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1500);
+}
+
+// ==================== UI ====================
+function switchTab(tab) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+  const tabs = ['home','gym','fight','market','profile'];
+  const idx = tabs.indexOf(tab);
+  document.querySelectorAll('.nav-tab')[idx].classList.add('active');
+  if (tab === 'market') renderMarket();
+  if (tab === 'profile') renderProfile();
+}
+
+function updateUI() {
+  document.getElementById('disp-money').textContent = state.money.toLocaleString();
+  document.getElementById('disp-energy').textContent = state.energy;
+  document.getElementById('disp-max-energy').textContent = state.maxEnergy;
+  document.getElementById('disp-hp').textContent = state.hp;
+  document.getElementById('disp-max-hp').textContent = state.maxHp;
+  document.getElementById('disp-nerve').textContent = state.nerve;
+  document.getElementById('disp-max-nerve').textContent = state.maxNerve;
+}
+
+function renderProfile() {
+  document.getElementById('prof-name').textContent = state.name;
+  document.getElementById('prof-level').textContent = state.level;
+  document.getElementById('prof-xp').textContent = state.xp;
+  document.getElementById('prof-next').textContent = state.xpNext;
+  document.getElementById('bar-xp').style.width = Math.min(100, (state.xp / state.xpNext) * 100) + '%';
+  document.getElementById('prof-str').textContent = state.strength;
+  document.getElementById('prof-def').textContent = state.defense;
+  document.getElementById('prof-spd').textContent = state.speed;
+  document.getElementById('prof-dex').textContent = state.dexterity;
+  document.getElementById('prof-crimes').textContent = state.crimes;
+  document.getElementById('prof-fights').textContent = state.fights;
+  document.getElementById('prof-wins').textContent = state.wins;
+  document.getElementById('prof-losses').textContent = state.losses;
+  document.getElementById('prof-earned').textContent = state.moneyEarned.toLocaleString();
+
+  const rank = ranks.slice().reverse().find(r => state.level >= r.req) || ranks[0];
+  document.getElementById('prof-rank').textContent = rank.name;
+
+  const grid = document.getElementById('inv-grid');
+  grid.innerHTML = '';
+  const invEntries = Object.entries(state.inventory);
+  if (invEntries.length === 0) {
+    grid.innerHTML = '<div style="grid-column:span 3;text-align:center;color:#555;font-size:12px;padding:20px;">Empty pockets...</div>';
+  }
+  invEntries.forEach(([id, qty]) => {
+    const item = marketItems.find(i => i.id === id);
+    if (!item) return;
+    const div = document.createElement('div');
+    div.className = 'inv-item';
+    div.innerHTML = `<span class="item-icon">${item.icon}</span><span class="item-name">${item.name}</span><span class="item-qty">x${qty}</span>`;
+    div.onclick = () => useItem(id);
+    grid.appendChild(div);
+  });
+}
+
+function renderMarket() {
+  const list = document.getElementById('market-list');
+  list.innerHTML = '';
+  marketItems.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'market-item';
+    const owned = state.inventory[item.id] || 0;
+    div.innerHTML = `
+      <span style="font-size:20px;margin-right:10px;">${item.icon}</span>
+      <div class="market-info">
+        <div class="market-name">${item.name} ${owned > 0 ? '<span style="color:#666;font-size:10px;">(owned x'+owned+')</span>' : ''}</div>
+        <div class="market-desc">${item.desc}</div>
+      </div>
+      <span class="market-price">$${item.price.toLocaleString()}</span>
+      <button class="buy-btn" ${state.money < item.price ? 'disabled' : ''} onclick="buyItem('${item.id}')">BUY</button>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function showModal(title, text, buttons) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-text').textContent = text;
+  const btns = document.getElementById('modal-btns');
+  if (buttons) {
+    btns.innerHTML = buttons;
+  } else {
+    btns.innerHTML = '<button class="modal-btn primary" onclick="closeModal()">OK</button>';
+  }
+  document.getElementById('modal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('show');
+}
+
+function log(msg, type) {
+  const area = document.getElementById('crime-log');
+  const div = document.createElement('div');
+  div.className = 'log-entry log-' + (type || 'mid');
+  const time = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  div.innerHTML = `<span class="log-time">[${time}]</span> ${msg}`;
+  area.insertBefore(div, area.firstChild);
+  while (area.children.length > 30) area.removeChild(area.lastChild);
+}
+
+function flashEvent(msg) {
+  const el = document.createElement('div');
+  el.className = 'event-flash';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2500);
+}
+
+// ==================== GAMEPLAY ====================
+function addXp(amount) {
+  state.xp += amount;
+  if (state.xp >= state.xpNext) {
+    state.xp -= state.xpNext;
+    state.level++;
+    state.xpNext = Math.floor(state.xpNext * 1.5);
+    state.maxHp += 20;
+    state.hp = state.maxHp;
+    state.maxEnergy += 10;
+    state.energy = state.maxEnergy;
+    state.maxNerve += 2;
+    state.nerve = state.maxNerve;
+    flashEvent(`🎉 LEVEL UP! You are now level ${state.level}!`);
+    log(`Level up! You reached level ${state.level}`, 'good');
+  }
+}
+
+function doCrime(type) {
+  const costs = {shoplift:5, burglary:10, heist:25, hustle:3};
+  const cost = costs[type];
+  if (state.energy < cost) {
+    showModal('Too Tired', `You need ${cost} energy. Rest and try later. Energy regenerates every 5 minutes.`);
+    return;
+  }
+  state.energy -= cost;
+  state.crimes++;
+
+  const outcomes = {
+    shoplift: {
+      successRate: 0.75,
+      minCash: 20, maxCash: 80,
+      successMsg: ['Swiped a wallet clean.', 'Lifted some jewelry.', 'Grabbed cash from the register.'],
+      failMsg: ['Security spotted you! You bolted.', 'The owner chased you out.', 'Caught on camera — had to run.'],
+      jailChance: 0.05
+    },
+    burglary: {
+      successRate: 0.55,
+      minCash: 80, maxCash: 300,
+      successMsg: ['Found a safe and cracked it.', 'Stole electronics worth good money.', 'Empty house, full pockets.'],
+      failMsg: ['Alarm went off!', 'Neighbor saw you climbing in.', 'The door was booby-trapped.'],
+      jailChance: 0.15
+    },
+    heist: {
+      successRate: 0.30,
+      minCash: 500, maxCash: 2500,
+      successMsg: ['The vault opened like butter.', 'Inside job paid off big.', 'Millions in bearer bonds.'],
+      failMsg: ['SWAT surrounded the building.', 'The getaway car stalled.', 'Your inside man ratted you out.'],
+      jailChance: 0.35
+    },
+    hustle: {
+      successRate: 0.60,
+      minCash: 10, maxCash: 60,
+      successMsg: ['Three-card monte masterclass.', 'Sold fake watches to tourists.', 'Won a dice game.'],
+      failMsg: ['The mark was a cop.', 'Got punched and lost your stash.', 'The other hustlers ran you off.'],
+      jailChance: 0.08
+    }
+  };
+
+  const o = outcomes[type];
+  const roll = Math.random();
+
+  if (roll < o.jailChance) {
+    state.hp = Math.max(1, state.hp - 30);
+    state.energy = Math.max(0, state.energy - 10);
+    log(`🚔 BUSTED! The cops caught you during the ${type}. You took a beating and lost energy.`, 'bad');
+    flashEvent('🚔 BUSTED!');
+  } else if (roll < o.successRate + o.jailChance) {
+    const cash = Math.floor(Math.random() * (o.maxCash - o.minCash) + o.minCash);
+    state.money += cash;
+    state.moneyEarned += cash;
+    const xpGain = Math.floor(cash / 10);
+    addXp(xpGain);
+    const msg = o.successMsg[Math.floor(Math.random() * o.successMsg.length)];
+    log(`✅ ${msg} +$${cash.toLocaleString()} (+${xpGain} XP)`, 'good');
+
+    if (Math.random() < 0.15) {
+      const loot = ['medkit', 'energy_drink'][Math.floor(Math.random() * 2)];
+      state.inventory[loot] = (state.inventory[loot] || 0) + 1;
+      log(`🎁 Found a ${marketItems.find(i=>i.id===loot).name} while committing the crime!`, 'good');
+    }
+  } else {
+    const msg = o.failMsg[Math.floor(Math.random() * o.failMsg.length)];
+    log(`❌ ${msg} No cash this time.`, 'bad');
+    state.hp = Math.max(1, state.hp - 5);
+  }
+
+  updateUI();
+  saveGame();
+}
+
+function train(stat) {
+  if (state.energy < 5) {
+    showModal('Exhausted', 'You need 5 energy to train. Rest up!');
+    return;
+  }
+  state.energy -= 5;
+  const gain = Math.floor(Math.random() * 3) + 1;
+  state[stat] += gain;
+  addXp(gain * 2);
+  const names = {strength:'Strength', defense:'Defense', speed:'Speed', dexterity:'Dexterity'};
+  log(`💪 Trained ${names[stat]}. +${gain} ${names[stat]}! (+${gain*2} XP)`, 'good');
+  updateUI();
+  saveGame();
+}
+
+function startFight(difficulty) {
+  const costs = {weak:10, medium:15, hard:25};
+  const cost = costs[difficulty];
+  if (state.energy < cost) {
+    showModal('Too Tired', `You need ${cost} energy to fight.`);
+    return;
+  }
+  state.energy -= cost;
+  state.fights++;
+
+  const enemies = {
+    weak: {name:'Street Punk', hp:40, str:8, def:5, spd:6, dex:5, prize:[100,300], xp:15},
+    medium: {name:'Gang Enforcer', hp:80, str:18, def:12, spd:10, dex:12, prize:[300,800], xp:40},
+    hard: {name:'Crime Boss', hp:150, str:35, def:25, spd:20, dex:25, prize:[1000,2500], xp:100}
+  };
+
+  const enemy = {...enemies[difficulty]};
+  const area = document.getElementById('fight-area');
+
+  area.innerHTML = `
+    <div class="fight-arena">
+      <div class="fighter"><div class="fighter-avatar">🥷</div><div class="fighter-name">YOU<br>HP: <span id="f-hp">${state.hp}</span></div></div>
+      <div class="vs">VS</div>
+      <div class="fighter"><div class="fighter-avatar">👹</div><div class="fighter-name">${enemy.name}<br>HP: <span id="e-hp">${enemy.hp}</span></div></div>
+    </div>
+    <div class="fight-log" id="flog"></div>
+    <button class="action-btn danger" onclick="nextRound()" id="next-btn">⚔️ Next Round</button>
+    <button class="action-btn" onclick="fleeFight()" id="flee-btn">🏃 Flee</button>
+  `;
+
+  window._fight = {enemy, playerHp:state.hp, enemyHp:enemy.hp, round:0, difficulty, prize:enemies[difficulty].prize, xp:enemies[difficulty].xp};
+}
+
+function nextRound() {
+  const f = window._fight;
+  if (!f) return;
+  f.round++;
+
+  const flog = document.getElementById('flog');
+  const playerDmg = Math.max(1, Math.floor((state.strength * (0.8 + Math.random()*0.4)) - (f.enemy.def * 0.3)));
+  const enemyDmg = Math.max(1, Math.floor((f.enemy.str * (0.8 + Math.random()*0.4)) - (state.defense * 0.3)));
+
+  const playerDodge = Math.random() < (state.speed / (state.speed + f.enemy.spd)) * 0.3;
+  const enemyDodge = Math.random() < (f.enemy.spd / (f.enemy.spd + state.speed)) * 0.3;
+
+  let logHTML = '';
+
+  if (!enemyDodge) {
+    f.enemyHp -= playerDmg;
+    logHTML += `<div style="color:#0f0">Round ${f.round}: You hit ${f.enemy.name} for ${playerDmg} damage!</div>`;
+  } else {
+    logHTML += `<div style="color:#888">Round ${f.round}: ${f.enemy.name} dodged your attack!</div>`;
+  }
+
+  if (f.enemyHp <= 0) {
+    const prize = Math.floor(Math.random() * (f.prize[1] - f.prize[0]) + f.prize[0]);
+    state.money += prize;
+    state.moneyEarned += prize;
+    state.wins++;
+    addXp(f.xp);
+    state.hp = f.playerHp;
+    logHTML += `<div style="color:#ffd700;font-weight:bold;margin-top:8px;">🏆 VICTORY! You defeated ${f.enemy.name} and won $${prize.toLocaleString()}!</div>`;
+    flog.innerHTML = logHTML + flog.innerHTML;
+    document.getElementById('next-btn').style.display = 'none';
+    document.getElementById('flee-btn').textContent = '🔙 Back';
+    document.getElementById('flee-btn').onclick = resetFightUI;
+    flashEvent('🏆 VICTORY!');
+    updateUI();
+    saveGame();
+    return;
+  }
+
+  if (!playerDodge) {
+    f.playerHp -= enemyDmg;
+    logHTML += `<div style="color:#f44">${f.enemy.name} hits you for ${enemyDmg} damage!</div>`;
+  } else {
+    logHTML += `<div style="color:#888">You dodged ${f.enemy.name}'s attack!</div>`;
+  }
+
+  if (f.playerHp <= 0) {
+    state.hp = 1;
+    state.losses++;
+    logHTML += `<div style="color:#f44;font-weight:bold;margin-top:8px;">💀 DEFEAT! You were knocked out by ${f.enemy.name}...</div>`;
+    flog.innerHTML = logHTML + flog.innerHTML;
+    document.getElementById('next-btn').style.display = 'none';
+    document.getElementById('flee-btn').textContent = '🔙 Back';
+    document.getElementById('flee-btn').onclick = resetFightUI;
+    flashEvent('💀 DEFEAT!');
+    updateUI();
+    saveGame();
+    return;
+  }
+
+  document.getElementById('f-hp').textContent = f.playerHp;
+  document.getElementById('e-hp').textContent = f.enemyHp;
+  flog.innerHTML = logHTML + flog.innerHTML;
+}
+
+function fleeFight() {
+  state.hp = Math.max(1, window._fight.playerHp);
+  log('🏃 You fled from the fight.', 'mid');
+  resetFightUI();
+  updateUI();
+  saveGame();
+}
+
+function resetFightUI() {
+  document.getElementById('fight-area').innerHTML = `
+    <button class="action-btn danger" onclick="startFight('weak')">
+      <span class="btn-label">🥊 Fight a Street Punk</span>
+      <span class="btn-desc">Easy opponent. $100 - $300 prize. 10 Energy</span>
+    </button>
+    <button class="action-btn danger" onclick="startFight('medium')">
+      <span class="btn-label">🥊 Fight a Gang Enforcer</span>
+      <span class="btn-desc">Tough opponent. $300 - $800 prize. 15 Energy</span>
+    </button>
+    <button class="action-btn danger" onclick="startFight('hard')">
+      <span class="btn-label">🥊 Fight a Crime Boss</span>
+      <span class="btn-desc">Deadly opponent. $1000+ prize. 25 Energy</span>
+    </button>
+  `;
+  document.getElementById('fight-result').innerHTML = '';
+  window._fight = null;
+}
+
+function buyItem(id) {
+  const item = marketItems.find(i => i.id === id);
+  if (!item || state.money < item.price) return;
+  state.money -= item.price;
+  state.inventory[id] = (state.inventory[id] || 0) + 1;
+  item.effect();
+  log(`🛒 Bought ${item.name} for $${item.price.toLocaleString()}`, 'good');
+  renderMarket();
+  updateUI();
+  saveGame();
+}
+
+function useItem(id) {
+  const item = marketItems.find(i => i.id === id);
+  if (!item || !state.inventory[id] || state.inventory[id] <= 0) return;
+  state.inventory[id]--;
+  if (state.inventory[id] <= 0) delete state.inventory[id];
+  item.effect();
+  log(`Used ${item.name}. ${item.desc}`, 'good');
+  renderProfile();
+  updateUI();
+  saveGame();
+}
+
+// ==================== ENERGY REGEN ====================
+setInterval(() => {
+  if (state.energy < state.maxEnergy) {
+    state.energy++;
+    updateUI();
+    saveGame();
+  }
+}, 300000);
+
+// ==================== INIT ====================
+loadGame();
+updateUI();
+renderMarket();
+
+if (state.crimes === 0 && state.fights === 0) {
+  setTimeout(() => {
+    showModal('Welcome to Shattered City',
+      'This is a text-based crime RPG inspired by TORN.
+
+' +
+      '• Commit crimes for cash and XP
+' +
+      '• Train at the gym to get stronger
+' +
+      '• Fight in the cage for big prizes
+' +
+      '• Buy gear at the black market
+
+' +
+      'Energy regenerates every 5 minutes. Your progress auto-saves.
+
+' +
+      'To add to your iPhone home screen: tap Share → "Add to Home Screen"');
+  }, 500);
+}
+</script>
+</body>
+</html>
